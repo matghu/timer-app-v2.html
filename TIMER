@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timer Infini - V2</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+        'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+      line-height: 1.5;
+      font-weight: 400;
+      color: #e0e0e0;
+      background-color: #000000;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #root {
+      width: 100%;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    /* Timer principal */
+    .timer-display {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .time-remaining {
+      font-size: 96px;
+      font-weight: bold;
+      color: #00d4ff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+    }
+
+    /* Heure actuelle */
+    .current-time {
+      text-align: center;
+      font-size: 48px;
+      color: #00d4ff;
+      margin-bottom: 30px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+    }
+
+    /* Round actuel */
+    .current-round {
+      background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 40px rgba(0, 100, 255, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .current-round.overdue {
+      background: linear-gradient(135deg, #ff0066 0%, #ff3399 100%);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 10px 40px rgba(255, 0, 102, 0.4);
+      }
+      50% {
+        transform: scale(1.02);
+        box-shadow: 0 15px 60px rgba(255, 0, 102, 0.7);
+      }
+    }
+
+    .round-header {
+      color: white;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Section note - 4X PLUS GRANDE */
+    .note-section {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+
+    .note-input {
+      flex: 1;
+      padding: 20px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #000;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .note-input:focus {
+      outline: none;
+      background: white;
+      box-shadow: 0 0 0 4px rgba(0, 212, 255, 0.5);
+    }
+
+    .note-checkbox {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #ffcc00;
+      color: #000;
+      box-shadow: 0 6px 20px rgba(255, 204, 0, 0.5);
+    }
+
+    .note-checkbox.checked {
+      background: #00ff88;
+      color: #000;
+      box-shadow: 0 6px 20px rgba(0, 255, 136, 0.5);
+    }
+
+    .note-checkbox:hover {
+      transform: scale(1.05);
+    }
+
+    /* Checkboxes persistantes - 4X PLUS GRANDES */
+    .persistent-checkboxes {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      background: #ffcc00;
+      border-radius: 12px;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(255, 204, 0, 0.4);
+      min-height: 80px;
+    }
+
+    .checkbox-item.checked {
+      background: #00ff88;
+      box-shadow: 0 6px 20px rgba(0, 255, 136, 0.4);
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Édition directe dans le texte */
+    .checkbox-text-input {
+      flex: 1;
+      font-size: 22px;
+      color: #000;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 8px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .checkbox-text-input:focus {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .checkbox-item.checked .checkbox-text-input {
+      color: #000;
+    }
+
+    /* Bouton X plus grand et visible */
+    .delete-btn {
+      background: rgba(255, 0, 0, 0.7);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 24px;
+      color: white;
+      font-weight: bold;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      min-width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .delete-btn:hover {
+      background: rgba(255, 0, 0, 0.9);
+      transform: scale(1.1);
+    }
+
+    .add-checkbox-btn {
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 3px dashed rgba(255, 255, 255, 0.4);
+      border-radius: 12px;
+      color: white;
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 80px;
+    }
+
+    .add-checkbox-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Historique */
+    .history {
+      margin-top: 40px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .history h3 {
+      margin-top: 0;
+      color: #00d4ff;
+      margin-bottom: 16px;
+    }
+
+    .history-item {
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .history-time {
+      font-size: 14px;
+      color: #00d4ff;
+      margin-bottom: 4px;
+    }
+
+    .history-note {
+      font-size: 16px;
+      color: #e0e0e0;
+    }
+
+    /* Bouton Settings */
+    .settings-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 100, 255, 0.5);
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .settings-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 30px rgba(0, 100, 255, 0.7);
+    }
+
+    /* Panel Settings */
+    .settings-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .settings-content {
+      background: #1a1a1a;
+      border: 2px solid #00d4ff;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 212, 255, 0.3);
+    }
+
+    .settings-content h2 {
+      margin-top: 0;
+      color: #00d4ff;
+      margin-bottom: 24px;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+    }
+
+    .setting-item {
+      margin-bottom: 20px;
+    }
+
+    .setting-item label {
+      display: block;
+      margin-bottom: 8px;
+      color: #e0e0e0;
+      font-weight: 500;
+    }
+
+    .setting-item input[type="number"],
+    .setting-item input[type="range"],
+    .setting-item input[type="text"],
+    .setting-item textarea,
+    .setting-item select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #00d4ff;
+      border-radius: 8px;
+      font-size: 16px;
+      background: #000;
+      color: #00d4ff;
+    }
+
+    .setting-item textarea {
+      min-height: 100px;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .setting-item input[type="range"] {
+      padding: 0;
+    }
+
+    .setting-item select {
+      cursor: pointer;
+    }
+
+    .setting-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .setting-actions button,
+    .setting-actions label {
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+      color: white;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 100, 255, 0.3);
+    }
+
+    .setting-actions button:hover,
+    .setting-actions label:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 100, 255, 0.5);
+    }
+
+    .reset-btn {
+      background: linear-gradient(135deg, #ff0066 0%, #ff3399 100%) !important;
+      box-shadow: 0 4px 15px rgba(255, 0, 102, 0.3) !important;
+    }
+
+    .reset-btn:hover {
+      box-shadow: 0 6px 20px rgba(255, 0, 102, 0.5) !important;
+    }
+
+    .close-btn {
+      margin-top: 20px;
+      padding: 14px;
+      background: #333;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    .close-btn:hover {
+      background: #444;
+    }
+
+    .bulk-hint {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Audio Manager
+    class AudioManager {
+      constructor(volume = 50, soundType = 'beep') {
+        this.audioContext = null;
+        this.tickInterval = null;
+        this.alarmInterval = null;
+        this.volume = volume / 100;
+        this.soundType = soundType;
+        this.initAudioContext();
+      }
+
+      initAudioContext() {
+        if (typeof window !== 'undefined') {
+          this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      }
+
+      setVolume(volume) {
+        this.volume = volume / 100;
+      }
+
+      setSoundType(type) {
+        this.soundType = type;
+      }
+
+      playSingleTick() {
+        if (!this.audioContext) return;
+
+        const oscillator = this.audioContext.createOscillator();
+        const gainNode = this.audioContext.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(this.audioContext.destination);
+
+        const freq = this.soundType === 'beep' ? 800 : this.soundType === 'bell' ? 1200 : 600;
+        oscillator.frequency.value = freq;
+        oscillator.type = this.soundType === 'bell' ? 'sine' : this.soundType === 'beep' ? 'square' : 'triangle';
+
+        gainNode.gain.setValueAtTime(this.volume * 0.3, this.audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.15);
+
+        oscillator.start(this.audioContext.currentTime);
+        oscillator.stop(this.audioContext.currentTime + 0.15);
+      }
+
+      playDoubleTick() {
+        if (!this.audioContext) return;
+
+        [0, 0.2].forEach(delay => {
+          const oscillator = this.audioContext.createOscillator();
+          const gainNode = this.audioContext.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(this.audioContext.destination);
+
+          const freq = this.soundType === 'beep' ? 800 : this.soundType === 'bell' ? 1200 : 600;
+          oscillator.frequency.value = freq;
+          oscillator.type = this.soundType === 'bell' ? 'sine' : this.soundType === 'beep' ? 'square' : 'triangle';
+
+          const startTime = this.audioContext.currentTime + delay;
+          gainNode.gain.setValueAtTime(this.volume * 0.3, startTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.15);
+
+          oscillator.start(startTime);
+          oscillator.stop(startTime + 0.15);
+        });
+      }
+
+      startAlarm() {
+        if (this.alarmInterval) return;
+
+        this.playAlarmSound();
+        this.alarmInterval = window.setInterval(() => {
+          this.playAlarmSound();
+        }, 1500);
+      }
+
+      stopAlarm() {
+        if (this.alarmInterval) {
+          clearInterval(this.alarmInterval);
+          this.alarmInterval = null;
+        }
+      }
+
+      playAlarmSound() {
+        if (!this.audioContext) return;
+
+        const now = this.audioContext.currentTime;
+        const notes = this.soundType === 'bell'
+          ? [523.25, 659.25, 783.99]
+          : this.soundType === 'beep'
+          ? [800, 1000, 1200]
+          : [400, 500, 600];
+
+        notes.forEach((freq, i) => {
+          const oscillator = this.audioContext.createOscillator();
+          const gainNode = this.audioContext.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(this.audioContext.destination);
+
+          oscillator.frequency.value = freq;
+          oscillator.type = 'sine';
+
+          const startTime = now + (i * 0.15);
+          gainNode.gain.setValueAtTime(0, startTime);
+          gainNode.gain.linearRampToValueAtTime(this.volume * 0.4, startTime + 0.05);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+
+          oscillator.start(startTime);
+          oscillator.stop(startTime + 0.3);
+        });
+      }
+
+      startTicks() {
+        this.stopTicks();
+
+        let secondsElapsed = 0;
+        this.tickInterval = window.setInterval(() => {
+          secondsElapsed += 5;
+
+          if (secondsElapsed % 60 === 0) {
+            this.playDoubleTick();
+          } else {
+            this.playSingleTick();
+          }
+        }, 5000);
+      }
+
+      stopTicks() {
+        if (this.tickInterval) {
+          clearInterval(this.tickInterval);
+          this.tickInterval = null;
+        }
+      }
+
+      cleanup() {
+        this.stopTicks();
+        this.stopAlarm();
+        if (this.audioContext) {
+          this.audioContext.close();
+        }
+      }
+    }
+
+    // Utility functions
+    function getNextRoundEndTime(duration) {
+      const now = new Date();
+      const minutes = now.getMinutes();
+      const minutesIntoInterval = minutes % duration;
+      const minutesToNext = duration - minutesIntoInterval;
+      const endTime = new Date(now);
+      endTime.setMinutes(minutes + minutesToNext);
+      endTime.setSeconds(0);
+      endTime.setMilliseconds(0);
+      return endTime;
+    }
+
+    function formatTime12Hour(date) {
+      let hours = date.getHours();
+      const minutes = date.getMinutes();
+      const period = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+
+      const minFirst = Math.floor(minutes / 10);
+      return `${hours}:${minFirst} ${period}`;
+    }
+
+    function getTimeRemaining(endTime) {
+      const now = new Date();
+      const remaining = endTime.getTime() - now.getTime();
+      return Math.max(0, Math.floor(remaining / 1000));
+    }
+
+    function formatTimeRemaining(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // Storage functions
+    const STORAGE_KEY = 'infinite-timer-app-state';
+
+    function saveState(state) {
+      try {
+        const serialized = JSON.stringify({
+          ...state,
+          rounds: state.rounds.map(r => ({
+            ...r,
+            startTime: r.startTime.toISOString(),
+            endTime: r.endTime.toISOString(),
+          })),
+          currentRound: state.currentRound ? {
+            ...state.currentRound,
+            startTime: state.currentRound.startTime.toISOString(),
+            endTime: state.currentRound.endTime.toISOString(),
+          } : null,
+        });
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (error) {
+        console.error('Error saving state:', error);
+      }
+    }
+
+    function loadState() {
+      try {
+        const serialized = localStorage.getItem(STORAGE_KEY);
+        if (!serialized) return null;
+        const data = JSON.parse(serialized);
+        return {
+          ...data,
+          rounds: data.rounds.map(r => ({
+            ...r,
+            startTime: new Date(r.startTime),
+            endTime: new Date(r.endTime),
+          })),
+          currentRound: data.currentRound ? {
+            ...data.currentRound,
+            startTime: new Date(data.currentRound.startTime),
+            endTime: new Date(data.currentRound.endTime),
+          } : null,
+        };
+      } catch (error) {
+        console.error('Error loading state:', error);
+        return null;
+      }
+    }
+
+    function exportToJSON(state) {
+      return JSON.stringify(state, null, 2);
+    }
+
+    function importFromJSON(json) {
+      try {
+        const data = JSON.parse(json);
+        return {
+          ...data,
+          rounds: data.rounds.map(r => ({
+            ...r,
+            startTime: new Date(r.startTime),
+            endTime: new Date(r.endTime),
+          })),
+          currentRound: data.currentRound ? {
+            ...data.currentRound,
+            startTime: new Date(data.currentRound.startTime),
+            endTime: new Date(data.currentRound.endTime),
+          } : null,
+        };
+      } catch (error) {
+        console.error('Error importing JSON:', error);
+        return null;
+      }
+    }
+
+    // Main App Component
+    function App() {
+      const DEFAULT_CHECKBOXES = [{ id: '1', text: 'Tâche 1', maxLength: 20 }];
+
+      const [persistentCheckboxes, setPersistentCheckboxes] = useState(DEFAULT_CHECKBOXES);
+      const [currentRound, setCurrentRound] = useState(null);
+      const [rounds, setRounds] = useState([]);
+      const [currentTime, setCurrentTime] = useState(new Date());
+      const [timeRemaining, setTimeRemaining] = useState(0);
+      const [timerDuration, setTimerDuration] = useState(10);
+      const [volume, setVolume] = useState(50);
+      const [soundType, setSoundType] = useState('beep');
+      const [showSettings, setShowSettings] = useState(false);
+      const [bulkText, setBulkText] = useState('');
+
+      const audioManagerRef = useRef(null);
+
+      useEffect(() => {
+        audioManagerRef.current = new AudioManager(volume, soundType);
+        audioManagerRef.current.startTicks();
+        return () => {
+          audioManagerRef.current?.cleanup();
+        };
+      }, []);
+
+      useEffect(() => {
+        audioManagerRef.current?.setVolume(volume);
+      }, [volume]);
+
+      useEffect(() => {
+        audioManagerRef.current?.setSoundType(soundType);
+      }, [soundType]);
+
+      useEffect(() => {
+        const savedState = loadState();
+        if (savedState) {
+          setPersistentCheckboxes(savedState.persistentCheckboxes);
+          setRounds(savedState.rounds);
+          setTimerDuration(savedState.settings.timerDuration);
+          setVolume(savedState.settings.volume);
+          if (savedState.settings.soundType) setSoundType(savedState.settings.soundType);
+
+          if (savedState.currentRound) {
+            const now = new Date();
+            if (now < savedState.currentRound.endTime) {
+              setCurrentRound(savedState.currentRound);
+            } else {
+              createNewRound(savedState.persistentCheckboxes);
+            }
+          } else {
+            createNewRound(savedState.persistentCheckboxes);
+          }
+        } else {
+          createNewRound(DEFAULT_CHECKBOXES);
+        }
+      }, []);
+
+      useEffect(() => {
+        if (currentRound) {
+          const state = {
+            persistentCheckboxes,
+            rounds,
+            currentRound,
+            settings: { timerDuration, volume, soundType, tickSound: 'default', alarmSound: 'default' },
+          };
+          saveState(state);
+        }
+      }, [persistentCheckboxes, rounds, currentRound, timerDuration, volume, soundType]);
+
+      const createNewRound = (checkboxes) => {
+        const now = new Date();
+        const endTime = getNextRoundEndTime(timerDuration);
+
+        const newRound = {
+          id: Date.now().toString(),
+          startTime: now,
+          endTime: endTime,
+          note: '',
+          noteChecked: false,
+          checkboxStates: checkboxes.map(cb => ({ id: cb.id, checked: false })),
+          completed: false,
+          isOverdue: false,
+        };
+
+        setCurrentRound(newRound);
+      };
+
+      useEffect(() => {
+        const interval = setInterval(() => {
+          setCurrentTime(new Date());
+
+          if (currentRound) {
+            const remaining = getTimeRemaining(currentRound.endTime);
+            setTimeRemaining(remaining);
+
+            if (remaining === 0 && !currentRound.isOverdue) {
+              const allChecked = currentRound.noteChecked &&
+                currentRound.checkboxStates.every(cb => cb.checked);
+
+              if (!allChecked) {
+                setCurrentRound({ ...currentRound, isOverdue: true });
+                audioManagerRef.current?.stopTicks();
+                audioManagerRef.current?.startAlarm();
+              } else {
+                completeRound();
+              }
+            }
+          }
+        }, 1000);
+
+        return () => clearInterval(interval);
+      }, [currentRound, timerDuration]);
+
+      const completeRound = () => {
+        if (!currentRound) return;
+
+        audioManagerRef.current?.stopAlarm();
+        audioManagerRef.current?.startTicks();
+
+        setRounds(prev => [{ ...currentRound, completed: true }, ...prev]);
+        createNewRound(persistentCheckboxes);
+      };
+
+      const handleNoteChange = (text) => {
+        if (currentRound) {
+          setCurrentRound({ ...currentRound, note: text });
+        }
+      };
+
+      const handleNoteCheckboxChange = () => {
+        if (currentRound) {
+          const newChecked = !currentRound.noteChecked;
+          const newRound = { ...currentRound, noteChecked: newChecked };
+          setCurrentRound(newRound);
+
+          if (newChecked && currentRound.isOverdue) {
+            const allChecked = newRound.checkboxStates.every(cb => cb.checked);
+            if (allChecked) {
+              completeRound();
+            }
+          }
+        }
+      };
+
+      const handleCheckboxChange = (checkboxId) => {
+        if (currentRound) {
+          const newStates = currentRound.checkboxStates.map(cb =>
+            cb.id === checkboxId ? { ...cb, checked: !cb.checked } : cb
+          );
+          const newRound = { ...currentRound, checkboxStates: newStates };
+          setCurrentRound(newRound);
+
+          if (currentRound.isOverdue) {
+            const allChecked = newRound.noteChecked && newStates.every(cb => cb.checked);
+            if (allChecked) {
+              completeRound();
+            }
+          }
+        }
+      };
+
+      const addPersistentCheckbox = () => {
+        const newCheckbox = {
+          id: Date.now().toString(),
+          text: 'Nouvelle tâche',
+          maxLength: 50,
+        };
+        setPersistentCheckboxes(prev => [...prev, newCheckbox]);
+
+        if (currentRound) {
+          setCurrentRound({
+            ...currentRound,
+            checkboxStates: [...currentRound.checkboxStates, { id: newCheckbox.id, checked: false }],
+          });
+        }
+      };
+
+      // Ajout en bulk avec séparateur ";"
+      const handleBulkAdd = () => {
+        if (!bulkText.trim()) return;
+
+        const tasks = bulkText.split(';').map(t => t.trim()).filter(t => t.length > 0);
+        const newCheckboxes = tasks.map(task => ({
+          id: Date.now().toString() + Math.random(),
+          text: task.slice(0, 50),
+          maxLength: 50,
+        }));
+
+        setPersistentCheckboxes(prev => [...prev, ...newCheckboxes]);
+
+        if (currentRound) {
+          setCurrentRound({
+            ...currentRound,
+            checkboxStates: [
+              ...currentRound.checkboxStates,
+              ...newCheckboxes.map(cb => ({ id: cb.id, checked: false }))
+            ],
+          });
+        }
+
+        setBulkText('');
+      };
+
+      const deletePersistentCheckbox = (checkboxId) => {
+        setPersistentCheckboxes(prev => prev.filter(cb => cb.id !== checkboxId));
+
+        if (currentRound) {
+          setCurrentRound({
+            ...currentRound,
+            checkboxStates: currentRound.checkboxStates.filter(cb => cb.id !== checkboxId),
+          });
+        }
+      };
+
+      // Édition directe du texte
+      const handleCheckboxTextChange = (checkboxId, newText) => {
+        setPersistentCheckboxes(prev =>
+          prev.map(cb =>
+            cb.id === checkboxId ? { ...cb, text: newText.slice(0, 50) } : cb
+          )
+        );
+      };
+
+      const handleReset = () => {
+        if (confirm('Êtes-vous sûr de vouloir tout réinitialiser ?')) {
+          audioManagerRef.current?.stopAlarm();
+          audioManagerRef.current?.stopTicks();
+          setPersistentCheckboxes(DEFAULT_CHECKBOXES);
+          setRounds([]);
+          setTimerDuration(10);
+          setVolume(50);
+          setSoundType('beep');
+          createNewRound(DEFAULT_CHECKBOXES);
+          audioManagerRef.current?.startTicks();
+        }
+      };
+
+      const handleExport = () => {
+        const state = {
+          persistentCheckboxes,
+          rounds,
+          currentRound,
+          settings: { timerDuration, volume, soundType, tickSound: 'default', alarmSound: 'default' },
+        };
+        const json = exportToJSON(state);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `timer-backup-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const handleImport = (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const json = e.target?.result;
+          const state = importFromJSON(json);
+          if (state) {
+            setPersistentCheckboxes(state.persistentCheckboxes);
+            setRounds(state.rounds);
+            setCurrentRound(state.currentRound);
+            setTimerDuration(state.settings.timerDuration);
+            setVolume(state.settings.volume);
+            if (state.settings.soundType) setSoundType(state.settings.soundType);
+          } else {
+            alert("Erreur lors de l'importation du fichier");
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      if (!currentRound) {
+        return <div className="app">Chargement...</div>;
+      }
+
+      const isCheckboxChecked = (checkboxId) => {
+        return currentRound.checkboxStates.find(cb => cb.id === checkboxId)?.checked || false;
+      };
+
+      return (
+        <div className="app">
+          <div className="timer-display">
+            <div className="time-remaining">
+              {formatTimeRemaining(timeRemaining)}
+            </div>
+          </div>
+
+          <div className="current-time">
+            {formatTime12Hour(currentTime)}
+          </div>
+
+          <div className={`current-round ${currentRound.isOverdue ? 'overdue' : ''}`}>
+            <div className="round-header">Round actuel</div>
+
+            <div className="note-section">
+              <input
+                type="text"
+                className="note-input"
+                value={currentRound.note}
+                onChange={(e) => handleNoteChange(e.target.value)}
+                placeholder="Objectif du round..."
+                maxLength={100}
+              />
+              <div
+                className={`note-checkbox ${currentRound.noteChecked ? 'checked' : ''}`}
+                onClick={handleNoteCheckboxChange}
+              >
+                {currentRound.noteChecked ? '✓' : 'G'}
+              </div>
+            </div>
+
+            <div className="persistent-checkboxes">
+              {persistentCheckboxes.map(checkbox => {
+                const isChecked = isCheckboxChecked(checkbox.id);
+
+                return (
+                  <div key={checkbox.id} className={`checkbox-item ${isChecked ? 'checked' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => handleCheckboxChange(checkbox.id)}
+                    />
+                    <input
+                      type="text"
+                      className="checkbox-text-input"
+                      value={checkbox.text}
+                      onChange={(e) => handleCheckboxTextChange(checkbox.id, e.target.value)}
+                      maxLength={50}
+                    />
+                    <button
+                      className="delete-btn"
+                      onClick={() => deletePersistentCheckbox(checkbox.id)}
+                    >
+                      ✗
+                    </button>
+                  </div>
+                );
+              })}
+              <button className="add-checkbox-btn" onClick={addPersistentCheckbox}>
+                + Ajouter une tâche
+              </button>
+            </div>
+          </div>
+
+          {rounds.length > 0 && (
+            <div className="history">
+              <h3>Historique</h3>
+              {rounds.slice(0, 10).map(round => (
+                <div key={round.id} className="history-item">
+                  <div className="history-time">
+                    {formatTime12Hour(round.startTime)} - {formatTime12Hour(round.endTime)}
+                  </div>
+                  <div className="history-note">{round.note || 'Sans note'}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button className="settings-btn" onClick={() => setShowSettings(!showSettings)}>
+            ⚙️
+          </button>
+
+          {showSettings && (
+            <div className="settings-panel">
+              <div className="settings-content">
+                <h2>Paramètres</h2>
+
+                <div className="setting-item">
+                  <label>Durée du timer (minutes)</label>
+                  <input
+                    type="number"
+                    value={timerDuration}
+                    onChange={(e) => setTimerDuration(Number(e.target.value))}
+                    min={1}
+                    max={60}
+                  />
+                </div>
+
+                <div className="setting-item">
+                  <label>Volume: {volume}%</label>
+                  <input
+                    type="range"
+                    value={volume}
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                    min={0}
+                    max={100}
+                  />
+                </div>
+
+                <div className="setting-item">
+                  <label>Type de son</label>
+                  <select value={soundType} onChange={(e) => setSoundType(e.target.value)}>
+                    <option value="beep">Beep</option>
+                    <option value="bell">Cloche</option>
+                    <option value="soft">Doux</option>
+                  </select>
+                </div>
+
+                <div className="setting-item">
+                  <label>Ajout en masse (séparez avec ";")</label>
+                  <textarea
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    placeholder="Tâche 1; Tâche 2; Tâche 3"
+                  />
+                  <div className="bulk-hint">Ex: Faire les courses; Appeler Pierre; Répondre emails</div>
+                  <button onClick={handleBulkAdd} style={{ marginTop: '8px', width: '100%' }}>
+                    Ajouter toutes les tâches
+                  </button>
+                </div>
+
+                <div className="setting-actions">
+                  <button onClick={handleReset} className="reset-btn">
+                    Reset complet
+                  </button>
+                  <button onClick={handleExport}>
+                    Exporter JSON
+                  </button>
+                  <label className="import-btn">
+                    Importer JSON
+                    <input
+                      type="file"
+                      accept=".json"
+                      onChange={handleImport}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                </div>
+
+                <button onClick={() => setShowSettings(false)} className="close-btn">
+                  Fermer
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
